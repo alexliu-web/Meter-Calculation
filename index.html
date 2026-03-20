@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>捲材長度計算機</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f0f2f5; margin: 0; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; width: 100%; max-width: 380px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; font-size: 20px; margin-bottom: 20px; }
+        
+        /* 示意圖區塊 */
+        .diagram-box { background: #fafafa; border: 1px solid #eee; border-radius: 15px; padding: 10px; margin-bottom: 20px; text-align: center; }
+        
+        /* 輸入框區塊 */
+        .input-item { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+        .lbl-D { color: #d32f2f; } /* 外徑紅 */
+        .lbl-d { color: #1976d2; } /* 內徑藍 */
+        .lbl-t { color: #388e3c; } /* 厚度綠 */
+        
+        input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 10px; font-size: 18px; box-sizing: border-box; -webkit-appearance: none; }
+        input:focus { border-color: #7c4dff; outline: none; }
+
+        /* 按鈕 */
+        .btn-calc { width: 100%; padding: 16px; background-color: #333; color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-calc:active { background-color: #000; }
+
+        /* 結果顯示區 (初始隱藏) */
+        #resultContainer { margin-top: 20px; padding: 20px; background-color: #f3e5f5; border: 2px solid #ce93d8; border-radius: 15px; display: none; }
+        .data-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #444; border-bottom: 1px solid #e1bee7; padding-bottom: 4px; }
+        .total-box { text-align: center; margin-top: 15px; }
+        .total-label { font-size: 14px; color: #7b1fa2; margin-bottom: 5px; }
+        .total-num { font-size: 48px; font-weight: 900; color: #4a148c; }
+        .total-unit { font-size: 20px; color: #4a148c; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>捲材長度計算 (盤點專用)</h1>
+
+    <div class="diagram-box">
+        <svg width="200" height="150" viewBox="0 0 200 150">
+            <line x1="40" y1="20" x2="160" y2="20" stroke="#d32f2f" stroke-width="2"/>
+            <text x="80" y="15" fill="#d32f2f" font-weight="bold" font-size="14">外徑 D</text>
+            
+            <circle cx="100" cy="85" r="50" stroke="#d32f2f" stroke-width="3" fill="none" stroke-dasharray="6,3"/>
+            <circle cx="100" cy="85" r="18" stroke="#1976d2" stroke-width="3" fill="#e3f2fd"/>
+            
+            <line x1="82" y1="115" x2="118" y2="115" stroke="#1976d2" stroke-width="2"/>
+            <text x="85" y="135" fill="#1976d2" font-weight="bold" font-size="14">內徑 d</text>
+            
+            <rect x="150" y="83" width="10" height="4" fill="#388e3c"/>
+            <text x="165" y="90" fill="#388e3c" font-weight="bold" font-size="14">厚度</text>
+        </svg>
+    </div>
+
+    <div class="input-item">
+        <label class="lbl-D">● 外徑 D (mm)</label>
+        <input type="number" id="inD" placeholder="請輸入外徑" inputmode="decimal">
+    </div>
+    <div class="input-item">
+        <label class="lbl-d">● 內徑 d (mm)</label>
+        <input type="number" id="ind" placeholder="請輸入內徑" inputmode="decimal">
+    </div>
+    <div class="input-item">
+        <label class="lbl-t">● 厚度 t (mm)</label>
+        <input type="number" id="int" placeholder="例如: 0.05" inputmode="decimal">
+    </div>
+
+    <button type="button" class="btn-calc" onclick="calculateNow()">⚡ 執行計算</button>
+
+    <div id="resultContainer">
+        <div class="data-row"><span>外徑量測:</span><span id="resD" style="color:#d32f2f; font-weight:bold;"></span></div>
+        <div class="data-row"><span>內徑量測:</span><span id="resd" style="color:#1976d2; font-weight:bold;"></span></div>
+        <div class="data-row"><span>材料厚度:</span><span id="rest" style="color:#388e3c; font-weight:bold;"></span></div>
+        
+        <div class="total-box">
+            <div class="total-label">預估總長度</div>
+            <span class="total-num" id="resM">0</span><span class="total-unit">M</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculateNow() {
+        // 1. 取得原始輸入值
+        var rawD = document.getElementById('inD').value;
+        var rawd = document.getElementById('ind').value;
+        var rawt = document.getElementById('int').value;
+
+        // 2. 轉換為數字
+        var D = parseFloat(rawD);
+        var d = parseFloat(rawd);
+        var t = parseFloat(rawt);
+
+        // 3. 檢查是否有空值
+        if (!rawD || !rawd || !rawt) {
+            alert("請完整輸入三個數值！");
+            return;
+        }
+
+        // 4. 檢查數值邏輯
+        if (D <= d) {
+            alert("錯誤：外徑 D 必須大於內徑 d");
+            return;
+        }
+        if (t <= 0) {
+            alert("錯誤：厚度必須大於 0");
+            return;
+        }
+
+        // 5. 計算公式
+        // 面積 = π * (R² - r²)
+        // 長度 = 面積 / 厚度 / 1000 (換算米)
+        var area = Math.PI * (Math.pow(D / 2, 2) - Math.pow(d / 2, 2));
+        var lengthM = area / t / 1000;
+        
+        // 無條件進位至小數第一位 (盤點保守估計)
+        var finalResult = Math.ceil(lengthM * 10) / 10;
+
+        // 6. 顯示結果並填入數據
+        document.getElementById('resD').innerText = D + " mm";
+        document.getElementById('resd').innerText = d + " mm";
+        document.getElementById('rest').innerText = t + " mm";
+        document.getElementById('resM').innerText = finalResult.toFixed(1);
+        
+        // 強制顯示結果區塊
+        document.getElementById('resultContainer').style.display = 'block';
+
+        // 7. 自動捲動到結果處
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+</script>
+
+</body>
+</html>
